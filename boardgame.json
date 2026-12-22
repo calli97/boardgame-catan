@@ -1,0 +1,36 @@
+{
+  "id": "colonos-de-la-isla",
+  "name": "Colonos de la Isla",
+  "version": "0.1.0",
+  "hostApi": "1",
+  "players": {
+    "min": 3,
+    "max": 6
+  },
+  "logic": "logic.js",
+  "client": "client/index.html",
+  "description": "Poblá una isla que cambia en cada partida: juntá recursos, comerciá con los demás y levantá pueblos y ciudades. Con 5 o 6 jugadores la isla es más grande.",
+  "authors": [
+    "calli97"
+  ],
+  "colors": [
+    "rojo",
+    "azul",
+    "blanco",
+    "naranja",
+    "violeta",
+    "negro"
+  ],
+  "options": [
+    {
+      "id": "tablero",
+      "label": "Tablero",
+      "type": "choice",
+      "default": "azar",
+      "choices": [
+        { "value": "azar", "label": "Al azar en cada partida" },
+        { "value": "fijo", "label": "Fijo, siempre el mismo" }
+      ]
+    }
+  ]
+}
