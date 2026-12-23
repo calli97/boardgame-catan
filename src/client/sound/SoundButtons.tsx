@@ -21,10 +21,11 @@ function VolumeBar({ channel, label, onChange }: { channel: Channel; label: stri
   return <input type="range" min={0} max={100} step={5} value={percent} aria-label={label} title={`${label}: ${percent}%`} onChange={(e) => onChange(Number(e.target.value) / 100)} />;
 }
 
-export function SoundButtons() {
+export function SoundButtons({ children }: { children?: ReactNode }) {
   const { music, effects, blocked } = useSound();
   return (
-    <div className="sound" role="group" aria-label="Sonido">
+    <div className="sound" role="group" aria-label="Sonido y animaciones">
+      {children}
       <div className="volume">
         <SoundButton on={music.on && !blocked} name="Música" onClick={toggleMusic}>
           <path d="M9 18 V5 L20 3 V16" /><circle cx={6} cy={18} r={3} fill="currentColor" /><circle cx={17} cy={16} r={3} fill="currentColor" />

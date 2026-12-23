@@ -45,7 +45,7 @@ aside section, .controls { background: var(--paper); border-radius: 10px; paddin
 .last-dice { display: flex; align-items: center; gap: 0.15rem; color: #2b2118; }
 .last-dice .die { width: 1.7rem; }
 .last-dice b { font-size: 1.15rem; margin-left: 0.15rem; }
-.sound { display: flex; gap: 0.4rem; }
+.sound { display: flex; align-items: start; gap: 0.4rem; }
 .sound button { display: flex; align-items: center; gap: 0.3rem; padding: 0 0.6rem; min-height: 2.1rem; font-size: 0.75rem; }
 .sound button[aria-pressed="true"].soft { box-shadow: inset 0 0 0 2px var(--accent); }
 .map-frame { grid-column: 1 / -1; position: relative; border: 2px solid #17475c; border-radius: 10px; overflow: hidden; background: #1f6f95; }
@@ -230,6 +230,4 @@ button.fan-card:disabled { opacity: 1; }
   .big-card { width: 7.5rem; }
   .swap .cards .res-card { width: 2.2rem; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .throw, .wave, .boat, .smoke, .flag-wave, .spot, .lit { animation: none; }
-}
+.still :is(.throw, .wave, .boat, .smoke, .flag-wave, .spot, .lit) { animation: none; }

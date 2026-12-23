@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { useAnimatedGame } from "@boardgames/react";
 import { LazyMotion, domAnimation } from "motion/react";
 import * as m from "motion/react-m";
 import { RESOURCES } from "../logic/board.ts";
 import { cardError, CARD_NAMES, type Move } from "../logic/game.ts";
 import { COSTS, GOAL, piecesLeft, publicPoints, SAFE_HAND, spots, type View } from "../logic/state.ts";
+import { motionOn, useAnimated, useMotionOn } from "./animated.ts";
 import { Banner, scoreOf, StealScene, StepScene, type Who } from "./Scenes.tsx";
 import { Board, Pile, type Choice } from "./Board.tsx";
 import { BanditHop, DropPiece, Harvest } from "./BoardMoves.tsx";
@@ -12,8 +12,10 @@ import { PLAYER_COLORS, RESOURCE_NAMES } from "./colors.ts";
 import { Controls, Cost, OfferCard, type Game as G, type Mode } from "./Controls.tsx";
 import { CARD_TEXT, DevCardFace } from "./DevCards.tsx";
 import { DiceThrow, Die, DrawScene } from "./Dice.tsx";
+import { useSteps } from "./drawing.ts";
 import { focusOf, planEffect, type Effect } from "./effects.ts";
 import { layoutOf } from "./geometry.ts";
+import { MotionButton } from "./MotionButton.tsx";
 import { ResourceIcon } from "./Pieces.tsx";
 import { play, startSound } from "./sound/audio.ts";
 import { cuesOf, tableCues } from "./sound/cues.ts";
@@ -21,8 +23,7 @@ import { SoundButtons } from "./sound/SoundButtons.tsx";
 import { assembly, SECONDS, useTimeout } from "./timing.ts";
 
 export function App() {
-  // El armado y las jugadas con varios pasos duran más que los 6 s de siempre.
-  const g = useAnimatedGame<View, Move, Effect>(planEffect, { timeoutMs: 15000 });
+  const g = useAnimated<View, Move, Effect>(planEffect);
   return (
     <LazyMotion features={domAnimation} strict>
       {g.ready && g.view ? <Game g={g} v={g.view} /> : <p className="pad">Cargando…</p>}
@@ -33,8 +34,8 @@ export function App() {
 /** Con el dedo no hay cómo apuntar antes: el primer toque muestra la pieza y el segundo la pone. */
 const touch = window.matchMedia("(hover: none)").matches;
 
-/** Desplazarse de a poco, salvo que se haya pedido menos movimiento. */
-const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+/** Desplazarse de a poco, salvo con las animaciones apagadas. */
+const behavior = (): ScrollBehavior => (motionOn() ? "smooth" : "auto");
 
 /** Los `{p1}` del registro, con el nombre de cada uno. */
 const withNames = (line: string, nameOf: (p: string) => string) => line.replace(/\{([^}]+)\}/g, (_, p: string) => nameOf(p));
@@ -52,16 +53,7 @@ function Game({ g, v }: { g: G; v: View }) {
   const setMode = (x: Mode) => setStored({ key, mode: x });
 
   // Pasos de la animación en curso.
-  const anim = g.animation;
-  const [progress, setProgress] = useState({ id: 0, i: 0 });
-  const index = anim && progress.id === anim.id ? progress.i : 0;
-  const step = anim ? anim.effect[index] : undefined;
-  const onEnd = () => {
-    if (!anim) return;
-    if (index + 1 < anim.effect.length) setProgress({ id: anim.id, i: index + 1 });
-    else anim.done();
-  };
-  const stepKey = anim ? `${anim.id}-${index}` : "";
+  const { playing: anim, step, stepKey, onEnd } = useSteps(g);
   const map = step?.map ?? v;
 
   // Qué se puede tocar en la isla.
@@ -89,7 +81,7 @@ function Game({ g, v }: { g: G; v: View }) {
     if (!el || !focus || el.scrollWidth <= el.clientWidth) return;
     const l = layoutOf(v.size);
     const [x, y] = focus.kind === "hex" ? l.hex(focus.id) : focus.kind === "corner" ? l.corner(focus.id) : l.edge(focus.id).at;
-    el.scrollTo({ left: (x / l.width) * el.scrollWidth - el.clientWidth / 2, top: (y / l.height) * el.scrollHeight - el.clientHeight / 2, behavior });
+    el.scrollTo({ left: (x / l.width) * el.scrollWidth - el.clientWidth / 2, top: (y / l.height) * el.scrollHeight - el.clientHeight / 2, behavior: behavior() });
   }, [stepKey]);
 
   // Al tener que elegir un lugar, que se vea alguno: ni fuera del marco ni debajo de los controles.
@@ -98,12 +90,12 @@ function Game({ g, v }: { g: G; v: View }) {
     const el = wrap.current;
     const controls = el?.closest(".play")?.querySelector(".controls");
     if (!el || !controls || !choosing) return;
-    if (el.getBoundingClientRect().bottom > controls.getBoundingClientRect().top + 8) el.scrollIntoView({ block: "start", behavior });
+    if (el.getBoundingClientRect().bottom > controls.getBoundingClientRect().top + 8) el.scrollIntoView({ block: "start", behavior: behavior() });
     const box = el.getBoundingClientRect();
     const spotBoxes = [...el.querySelectorAll("[data-spot]")].map((x) => x.getBoundingClientRect());
     const inside = (b: DOMRect) => b.left > box.left && b.right < box.right && b.top > box.top && b.bottom < box.bottom;
     const first = spotBoxes[0];
-    if (first && !spotBoxes.some(inside)) el.scrollBy({ left: first.x - box.x - box.width / 2, top: first.y - box.y - box.height / 2, behavior });
+    if (first && !spotBoxes.some(inside)) el.scrollBy({ left: first.x - box.x - box.width / 2, top: first.y - box.y - box.height / 2, behavior: behavior() });
   }, [choosing]);
 
   // Al abrir, se ve el medio de la isla.
@@ -116,15 +108,16 @@ function Game({ g, v }: { g: G; v: View }) {
   useEffect(() => (step ? play(cuesOf(step, me)) : undefined), [stepKey]);
   // Las ofertas y sus respuestas no pasan por los pasos: suenan al llegar.
   useEffect(() => {
-    if (!step) play(tableCues(v.events));
+    if (!g.animation) play(tableCues(v.events));
   }, [g.seq]);
 
+  const moving = useMotionOn();
   const drawStep = step?.type === "sorteo" || step?.type === "ronda" ? step : null;
   const harvest = step?.type === "cosecha" ? step.event.gains : [];
   const glow = step?.type !== "cosecha" ? [] : step.number === null ? harvest.map((x) => x.hex) : v.tiles.map((_, i) => i).filter((i) => v.tiles[i]!.number === step.number && i !== v.bandit);
 
   return (
-    <main>
+    <main className={moving ? undefined : "still"}>
       <ul className="players">{v.order.map((p) => <PlayerRow key={p} v={v} p={p} {...who} />)}</ul>
       <div className="table">
         <div className="play">
@@ -133,7 +126,7 @@ function Game({ g, v }: { g: G; v: View }) {
               {v.dice && v.phase !== "tirar" && <span className="last-dice" title="Dados de este turno"><Die n={v.dice[0]} /><Die n={v.dice[1]} dark /><b>{v.dice[0] + v.dice[1]}</b></span>}
               <span>{v.round ? `Ronda ${v.round}` : "Preparación"} · a {GOAL} puntos</span>
             </div>
-            <SoundButtons />
+            <SoundButtons><MotionButton /></SoundButtons>
             <div className={"map-frame " + v.size}>
               <div className="map-wrap" ref={wrap}>
                 <Board key={step?.type === "armado" ? "armado" : "mesa"} size={v.size} map={map} colorOf={colorOf} choice={choice} color={me && colorOf(me)} marked={marked} onPick={pick} glow={glow} assembling={step?.type === "armado"}>

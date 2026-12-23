@@ -76,7 +76,13 @@ Cada cosa la hace un jugador con la mano y la ven todos:
 
 Qué se anima sale de los sucesos de la última jugada (`src/client/effects.ts`),
 cuánto dura está en `src/client/timing.ts` y qué suena en
-`src/client/sound/cues.ts`. Con "reducir movimiento" en el sistema no se anima.
+`src/client/sound/cues.ts`. El botón "Animar" las
+apaga. Se anima aunque el sistema pida "reducir movimiento", porque un escritorio
+remoto lo pide solo (`animated.ts`).
+
+Cada animación empieza cuando el navegador está dibujando la ventana
+(`drawing.ts`). Si otra ventana la tapa, espera y se ve al volver. Si la partida
+avanzó más de tres jugadas mientras tanto, va directo a las últimas.
 
 La música y los efectos tienen cada uno un botón para apagarlos y una barra de
 volumen. Todo arranca con el primer toque, porque el navegador no deja sonar
