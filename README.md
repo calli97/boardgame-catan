@@ -78,9 +78,10 @@ Qué se anima sale de los sucesos de la última jugada (`src/client/effects.ts`)
 cuánto dura está en `src/client/timing.ts` y qué suena en
 `src/client/sound/cues.ts`. Con "reducir movimiento" en el sistema no se anima.
 
-Hay un botón para la música y otro para los efectos. Todo arranca con el primer
-toque, porque el navegador no deja sonar nada antes. Lo que se apaga vuelve a
-estar prendido al recargar: el juego corre sin acceso al almacenamiento.
+La música y los efectos tienen cada uno un botón para apagarlos y una barra de
+volumen. Todo arranca con el primer toque, porque el navegador no deja sonar
+nada antes. Al recargar vuelven prendidos y al máximo: el juego corre sin acceso
+al almacenamiento.
 
 Las dos piezas y los efectos se generan con `scripts/sonidos/`. Los
 instrumentos salen de FluidR3 GM, de Frank Wen (licencia MIT).
